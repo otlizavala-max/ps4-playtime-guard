@@ -6,10 +6,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - run: make docker-images
+
+      - name: Agregar herramientas que faltan a la imagen
+        run: |
+          cat > Dockerfile.fix <<'EOF'
+          FROM ps4-app-build
+          USER root
+          RUN (apt-get update && apt-get install -y --no-install-recommends wget curl unzip xz-utils ca-certificates git) || apk add --no-cache wget curl unzip xz ca-certificates git
+          EOF
+          docker build -t ps4-app-build - < Dockerfile.fix
+
       - run: make bootstrap-deps
       - run: make payload
       - run: make pkg
+
       - uses: actions/upload-artifact@v4
         with:
           name: PlaytimeGuard-PS4
