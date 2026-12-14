@@ -1,0 +1,20 @@
+name: Build PKG
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make docker-images
+      - run: make bootstrap-deps
+      - run: make payload
+      - run: make pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlaytimeGuard-PS4
+          path: |
+            build/*.pkg
+            build/*.elf
+            app/dist/*.pkg
+          if-no-files-found: warn
