@@ -9,16 +9,30 @@ jobs:
 
       - run: make docker-images
 
-      - name: Agregar herramientas que faltan a la imagen
+      - name: Agregar herramientas y variables de Go a la imagen
         run: |
           cat > Dockerfile.fix <<'EOF'
           FROM ps4-app-build
           USER root
           RUN (apt-get update && apt-get install -y --no-install-recommends wget curl unzip xz-utils ca-certificates git) || apk add --no-cache wget curl unzip xz ca-certificates git
+          RUN mkdir -p /tmp/gohome /tmp/go-cache /tmp/go && chmod -R 777 /tmp/gohome /tmp/go-cache /tmp/go
+          ENV HOME=/tmp/gohome
+          ENV GOCACHE=/tmp/go-cache
+          ENV GOPATH=/tmp/go
+          ENV GOFLAGS=-buildvcs=false
           EOF
           docker build -t ps4-app-build - < Dockerfile.fix
 
       - run: make bootstrap-deps
+
+      - name: Mostrar log de Go si falló
+        if: failure()
+        run: |
+          echo "=== go version ==="
+          docker run --rm ps4-app-build go version || true
+          echo "=== create-fself.build.log ==="
+          cat app/.deps/orbis/gotools/create-fself.build.log || true
+
       - run: make payload
       - run: make pkg
 
